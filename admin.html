@@ -65,7 +65,10 @@ const b64encode=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const b64decode=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
 async function getFile(path){const d=await api(`contents/${path}?ref=${config.branch||'main'}`);return{sha:d.sha,text:b64decode(d.content)}}
 async function putFile(path,contentB64,message,sha){const body={message,content:contentB64,branch:config.branch||'main'};if(sha)body.sha=sha;
- const d=await api(`contents/${path}`,{method:'PUT',body:JSON.stringify(body)});return d.content.sha}
+ try{const d=await api(`contents/${path}`,{method:'PUT',body:JSON.stringify(body)});return d.content.sha}
+ catch(e){if(!String(e.message).startsWith('409'))throw e;
+  const latest=await getFile(path);body.sha=latest.sha;
+  const d=await api(`contents/${path}`,{method:'PUT',body:JSON.stringify(body)});return d.content.sha}}
 async function loadAll(){if(!token())throw new Error('먼저 GitHub 토큰을 입력해 주세요.');
  const c=await getFile('config.json');config={...config,...JSON.parse(c.text)};configSha=c.sha;fillCategories($('category').value);
  const p=await getFile('posts.json');posts=JSON.parse(p.text);postsSha=p.sha;renderList();status(`글 ${posts.length}개를 불러왔습니다.`)}
