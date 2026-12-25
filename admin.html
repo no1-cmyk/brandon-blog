@@ -99,7 +99,7 @@ $('save').onclick=async()=>{try{
  $('postId').value=id;$('newCategory').value='';renderList();
  status('저장했습니다. GitHub Pages 반영까지 1~2분 걸릴 수 있습니다.');
 }catch(e){status('저장 실패: '+e.message)}};
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{
+async function uploadImage(f){try{
  if(!token())throw new Error('먼저 GitHub 토큰을 입력해 주세요.');
  status('이미지 압축 중…');
  const bmp=await createImageBitmap(f);const scale=Math.min(1,1600/bmp.width);
@@ -112,7 +112,13 @@ $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{
  $('content').value+=($('content').value.endsWith('\n')||!$('content').value?'':'\n')+`![이미지](${name})\n`;
  if(!$('image').value)$('image').value=name;
  status('이미지를 올리고 본문에 넣었습니다: '+name);
-}catch(err){status('이미지 업로드 실패: '+err.message)}e.target.value=''};
+}catch(err){status('이미지 업로드 실패: '+err.message)}}
+$('file').onchange=e=>{const f=e.target.files[0];if(f)uploadImage(f);e.target.value=''};
+$('content').addEventListener('paste',e=>{const item=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));
+ if(item){e.preventDefault();uploadImage(item.getAsFile())}});
+$('content').addEventListener('dragover',e=>e.preventDefault());
+$('content').addEventListener('drop',e=>{const f=[...(e.dataTransfer||{}).files||[]].find(f=>f.type.startsWith('image/'));
+ if(f){e.preventDefault();uploadImage(f)}});
 </script>
 </body>
 </html>
